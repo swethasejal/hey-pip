@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pip: to-dos, water and meals</title>
+<meta name="claude:search" content="A cute, nagging to-do list for your phone with a blob mascot called Pip. It tracks tasks, reminds you to drink water every hour and to eat three meals a day, and keeps nagging until you do. Pastel pink and blue look, light and dark themes. Like a habit tracker or tamagotchi planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#fff0f6;--card:#fff;--ink:#3b1f3a;--muted:#8a6a88;--line:#f5cfe0;--pink:#ff5fa2;--blue:#2fa8f2;--mint:#2fbf8a;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1226;--card:#2a1b38;--ink:#fbe9f3;--muted:#c3a3c0;--line:#43294f;--pink:#ff7ab5;--blue:#5cc0ff;--mint:#5fe0ae;--on:#2a1030}}
+:root[data-theme="dark"]{--bg:#1d1226;--card:#2a1b38;--ink:#fbe9f3;--muted:#c3a3c0;--line:#43294f;--pink:#ff7ab5;--blue:#5cc0ff;--mint:#5fe0ae;--on:#2a1030}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:1.05rem;line-height:1.35}
+main{max-width:30rem;margin:0 auto;padding:1rem 1rem 3rem}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header{display:flex;align-items:center;gap:.8rem}
+#pip{width:84px;flex:none;animation:bob 2.2s ease-in-out infinite}
+header h1{margin:0;font-size:1.9rem;font-weight:800;line-height:1}
+#say{margin:.2rem 0 0;color:var(--muted)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:1.4rem;padding:1rem;margin-top:1rem}
+.card h2{margin:0 0 .6rem;font-size:1.2rem}
+.glasses{display:flex;flex-wrap:wrap;gap:.4rem}
+.g{width:2.5rem;height:3rem;border:2px solid var(--blue);border-radius:.4rem .4rem 1rem 1rem;background:none;font-size:1.3rem;padding:0}
+.g.full{background:var(--blue)}
+.row{display:flex;align-items:center;gap:.6rem;padding:.45rem 0}
+.row label{flex:1}
+.row input[type=checkbox]{width:1.5rem;height:1.5rem;accent-color:var(--mint)}
+input[type=time],select,input[type=text]{font:inherit;border:2px solid var(--line);border-radius:.8rem;padding:.3rem .5rem;background:var(--bg);color:var(--ink)}
+.small{color:var(--muted);font-size:.9rem}
+form{display:flex;gap:.5rem}
+form input{flex:1;min-width:0;padding:.6rem .8rem}
+.btn{border:0;border-radius:2rem;padding:.6rem 1.2rem;background:var(--pink);color:var(--on);font-weight:700}
+.btn.alt{background:none;border:2px solid var(--line);color:var(--ink)}
+ul{list-style:none;margin:.6rem 0 0;padding:0}
+li{display:flex;align-items:center;gap:.6rem;padding:.4rem 0;border-top:1px dashed var(--line)}
+li input{width:1.4rem;height:1.4rem;accent-color:var(--pink)}
+li span{flex:1;overflow-wrap:anywhere}
+li.done span{text-decoration:line-through;color:var(--muted)}
+.x{border:0;background:none;font-size:1.4rem;color:var(--muted)}
+#nag{position:fixed;inset:0;background:rgba(40,10,40,.7);display:none;align-items:center;justify-content:center;padding:1rem;z-index:20}
+#nag.on{display:flex}
+#nag .box{background:var(--card);border:3px solid var(--pink);border-radius:1.8rem;padding:1.4rem;max-width:22rem;text-align:center;animation:shake .5s infinite}
+#nag svg{width:110px}
+#nag h2{margin:.3rem 0;font-size:1.6rem}
+#nag .acts{display:flex;flex-direction:column;gap:.5rem;margin-top:.8rem}
+@keyframes bob{50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
+@media (prefers-reduced-motion:reduce){#pip,#nag .box{animation:none}}
+.q{font-style:italic;color:var(--muted);margin:.4rem 0}.qc{background:linear-gradient(135deg,var(--pink),var(--blue));color:var(--on);border:0}.cf{position:fixed;top:-2rem;font-size:1.6rem;animation:fall 1.7s linear forwards;pointer-events:none;z-index:30}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg id="pip" viewBox="0 0 100 100" aria-hidden="true"><use href="#blob"/></svg>
+<div><h1>Pip</h1><p id="say"></p></div>
+</header>
+<section class="card qc"><p id="dq" style="margin:0;font-size:1.25rem;font-weight:700"></p><p style="margin:.4rem 0 0;opacity:.9">Pip’s thought for today 🌸</p></section>
+<section class="card"><h2>🏆 Today’s stickers <span class="small" id="stkc"></span></h2><div id="stk"></div></section>
+
+<section class="card">
+<h2>💧 Water <span class="small" id="wc"></span></h2>
+<div class="glasses" id="gl"></div>
+<div class="row"><label for="iv" class="small">Nag me about water every</label>
+<select id="iv"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">90 min</option></select></div>
+</section>
+
+<section class="card">
+<h2>🍚 Meals</h2>
+<div id="meals"></div>
+</section>
+
+<section class="card">
+<h2>📝 To-do</h2>
+<form id="f"><input type="text" id="t" placeholder="Add a task" aria-label="New task" maxlength="200" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+<ul id="list"></ul>
+</section>
+
+<p class="small" style="text-align:center;margin-top:1rem">Pip can only nag while this page is open, so keep the tab open and your sound on.</p>
+<p style="text-align:center"><button class="btn" id="perm">Turn on phone pop-ups 🔔</button> <button class="btn alt" id="test">Try a nag</button></p><p class="small" id="permnote" style="text-align:center"></p>
+</main>
+
+<div id="nag" role="alertdialog" aria-modal="true" aria-labelledby="nt"><div class="box">
+<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#blob"/></svg>
+<h2 id="nt"></h2><p id="nm"></p><p id="nq" class="q"></p>
+<div class="acts"><button class="btn" id="ok"></button><button class="btn alt" id="snz"></button></div>
+</div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="blob">
+<path d="M50 8C75 8 92 28 92 54c0 24-18 38-42 38S8 78 8 54C8 28 25 8 50 8z" fill="#ff8fc0"/>
+<ellipse cx="33" cy="46" rx="6" ry="8" fill="#3b1f3a"/><ellipse cx="67" cy="46" rx="6" ry="8" fill="#3b1f3a"/>
+<circle cx="35" cy="43" r="2" fill="#fff"/><circle cx="69" cy="43" r="2" fill="#fff"/>
+<ellipse cx="24" cy="60" rx="6" ry="4" fill="#ff5fa2"/><ellipse cx="76" cy="60" rx="6" ry="4" fill="#ff5fa2"/>
+<path d="M42 62q8 9 16 0" stroke="#3b1f3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+</g></defs></svg>
+
+<script>
+(function(){
+var KEY="pip-v1",$=function(i){return document.getElementById(i)};
+var NAMES=["Breakfast","Lunch","Dinner"],GOAL=8;
+function dk(){return new Date().toLocaleDateString("en-CA")}
+var S={day:dk(),water:0,last:Date.now(),meals:[false,false,false],times:["08:30","13:00","20:00"],iv:60,todos:[]};
+try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&typeof p==="object")for(var k in p)S[k]=p[k]}}catch(e){}
+function roll(){if(S.day!==dk()){S.streak=(S.water>=GOAL&&S.meals.every(Boolean))?(S.streak||0)+1:0;S.day=dk();S.water=0;S.last=Date.now();S.meals=[false,false,false]}}roll();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var mins=function(t){var a=t.split(":");return +a[0]*60+ +a[1]};
+var WN=["Glug glug time! Your water is waiting 💧","Hellooo? Pip is staring at you. Drink!","You are 60% water. Top up, please.","Your future self says thanks. Drink!","I will keep doing this. Forever. 💦","Pip is wobbling with worry. Sip!"];
+var MN=["Pip’s tummy is rumbling for you. Eat something!","Skipping meals makes Pip cry. Please eat 🍙","Food. Now. With a fork. Pip insists.","Pip will not stop. Go eat!"];
+var SNZ=["5 more minutes 🥺","Pretty please, later","I’m busy (Pip knows I’m lying)","Ugh, fine, later"];
+var cur=null,snz={},until={},ttl=document.title,blink=null,ac=null;
+
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[880,1175,880].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);var s=ac.currentTime+i*.18;g.gain.setValueAtTime(.18,s);g.gain.exponentialRampToValueAtTime(.001,s+.15);o.start(s);o.stop(s+.16)})}catch(e){}}
+function buzz(){try{navigator.vibrate&&navigator.vibrate([200,100,200,100,400])}catch(e){}}
+
+var QS=["Small sips, small steps. Both add up to something big.","You don’t have to do it all today. Just the next kind thing.","A watered plant grows. So do you. 🌱","Be gentle with yourself. You’re doing better than you think.","Eat well, rest well, begin again.","Tiny habits, quiet magic.","Today’s you is worth taking care of.","Progress is progress, even in slippers.","Your future self is cheering for you right now.","One tick at a time makes a whole day bloom. 🌸"];
+function notify(t,b){try{if(typeof Notification!=="undefined"&&Notification.permission==="granted"){var n=new Notification(t,{body:b,tag:"pip",requireInteraction:true});n.onclick=function(){window.focus()}}}catch(e){}}
+function confetti(){try{if(window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;var E=["🌸","💧","✨","🍙","💖"];for(var i=0;i<26;i++){var s=document.createElement("span");s.className="cf";s.textContent=E[i%5];s.style.left=Math.random()*95+"%";s.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(s);setTimeout(function(x){x.remove()},2300,s)}}catch(e){}}
+function nag(kind,i){
+  var key=kind+i,n=snz[key]||0,w=kind==="water";
+  cur={kind:kind,i:i,key:key};
+  $("nt").textContent=w?"Drink water!":"Time for "+NAMES[i].toLowerCase()+"!";
+  var a=w?WN:MN;$("nm").textContent=a[Math.min(n,a.length-1)];
+  $("ok").textContent=w?"I drank! 💧":"I ate! 🍙";
+  $("snz").textContent=SNZ[Math.min(n,SNZ.length-1)];
+  $("nq").textContent="“"+QS[Math.floor(Math.random()*QS.length)]+"”";
+  $("nag").classList.add("on");$("ok").focus();beep();buzz();notify($("nt").textContent,$("nm").textContent);
+  clearInterval(blink);var t=0;blink=setInterval(function(){document.title=(t++%2)?ttl:"💧 PIP IS WAITING"},900);
+}
+function close(){$("nag").classList.remove("on");clearInterval(blink);document.title=ttl;cur=null}
+$("ok").onclick=function(){
+  if(!cur)return;
+  if(cur.kind==="water"){S.water=Math.min(GOAL+4,S.water+1);S.last=Date.now()}else S.meals[cur.i]=true;
+  snz[cur.key]=0;save();close();draw();confetti();
+};
+$("snz").onclick=function(){
+  if(!cur)return;
+  snz[cur.key]=(snz[cur.key]||0)+1;
+  until[cur.key]=Date.now()+(snz[cur.key]>2?2:5)*60000;
+  close();draw();
+};
+$("test").onclick=function(){nag("water",0)};
+
+function tick(){
+  if(cur)return;
+  if(S.day!==dk()){roll();save();draw()}
+  var d=new Date(),m=d.getHours()*60+d.getMinutes(),now=Date.now();
+  for(var i=0;i<3;i++){var k="meal"+i;if(!S.meals[i]&&m>=mins(S.times[i])&&now>=(until[k]||0)){nag("meal",i);return}}
+  var h=d.getHours();
+  if(h>=7&&h<22&&S.water<GOAL&&now-S.last>=S.iv*60000&&now>=(until["water0"]||0))nag("water",0);
+}
+
+function mood(){
+  var d=new Date(),m=d.getHours()*60+d.getMinutes(),late=0;
+  for(var i=0;i<3;i++)if(!S.meals[i]&&m>=mins(S.times[i]))late++;
+  if(Date.now()-S.last>S.iv*60000)late++;
+  var open=S.todos.filter(function(t){return !t.done}).length;
+  if(late)return "Pip is worried about you… "+late+" thing"+(late>1?"s":"")+" waiting!";
+  if(S.water>=GOAL)return "Hydration hero! Pip is so proud ✨";
+  return open?open+" task"+(open>1?"s":"")+" to go. You’ve got this!":"All clear. Pip is happy 🌸";
+}
+
+function draw(){
+  var gl=$("gl");gl.innerHTML="";
+  for(var i=0;i<GOAL;i++){(function(i){var b=document.createElement("button");b.className="g"+(i<S.water?" full":"");b.textContent=i<S.water?"💧":"";b.setAttribute("aria-label","Glass "+(i+1));
+    b.onclick=function(){S.water=(i+1===S.water)?i:i+1;S.last=Date.now();save();draw()};gl.appendChild(b)})(i)}
+  $("wc").textContent=S.water+" / "+GOAL;$("iv").value=String(S.iv);
+  var ms=$("meals");ms.innerHTML="";
+  NAMES.forEach(function(n,i){
+    var r=document.createElement("div");r.className="row";
+    var c=document.createElement("input");c.type="checkbox";c.id="m"+i;c.checked=S.meals[i];c.onchange=function(){S.meals[i]=c.checked;save();draw()};
+    var l=document.createElement("label");l.htmlFor="m"+i;l.textContent=n;
+    var t=document.createElement("input");t.type="time";t.value=S.times[i];t.setAttribute("aria-label",n+" time");t.onchange=function(){if(t.value){S.times[i]=t.value;save();draw()}};
+    r.appendChild(c);r.appendChild(l);r.appendChild(t);ms.appendChild(r);
+  });
+  var ul=$("list");ul.innerHTML="";
+  if(!S.todos.length){var e=document.createElement("li");e.className="small";e.textContent="Nothing yet. Pip is bored. Add a task!";ul.appendChild(e)}
+  S.todos.forEach(function(t){
+    var li=document.createElement("li");if(t.done)li.className="done";
+    var c=document.createElement("input");c.type="checkbox";c.checked=t.done;c.setAttribute("aria-label","Done: "+t.text);c.onchange=function(){t.done=c.checked;save();draw()};
+    var s=document.createElement("span");s.textContent=t.text;
+    var x=document.createElement("button");x.className="x";x.innerHTML="&times;";x.setAttribute("aria-label","Delete: "+t.text);x.onclick=function(){S.todos=S.todos.filter(function(y){return y!==t});save();draw()};
+    li.appendChild(c);li.appendChild(s);li.appendChild(x);ul.appendChild(li);
+  });
+  var di=Math.floor(Date.now()/864e5)%QS.length;$("dq").textContent="“"+QS[di]+"”";
+  var dn=S.todos.filter(function(t){return t.done}).length,all=S.meals.every(Boolean),sk=S.streak||0;
+  var st=[["💧 Sipper",S.water>=4],["🌊 Water hero",S.water>=GOAL],["🍱 Well fed",all],["⚡ Task slayer",dn>=3],["🔥 "+sk+"-day streak",sk>0]];
+  var box=$("stk"),c=0;box.innerHTML="";
+  st.forEach(function(x){var s=document.createElement("span");s.textContent=(x[1]?"":"🔒 ")+x[0];s.style.cssText="display:inline-block;margin:.2rem .3rem .2rem 0;padding:.2rem .7rem;border-radius:2rem;border:2px solid var(--line);"+(x[1]?"background:var(--pink);color:var(--on);border-color:var(--pink)":"opacity:.55");if(x[1])c++;box.appendChild(s)});
+  $("stkc").textContent=c+" / "+st.length;
+  $("say").textContent=mood();
+}
+$("iv").onchange=function(){S.iv=+$("iv").value;save()};
+$("f").onsubmit=function(ev){ev.preventDefault();var v=$("t").value.trim();if(!v)return;S.todos.unshift({text:v,done:false});$("t").value="";save();draw()};
+var wl=null;function lock(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(l){wl=l}).catch(function(){})}catch(e){}}
+$("perm").onclick=function(){
+  beep();lock();var nt=$("permnote");
+  if(typeof Notification==="undefined"){nt.textContent="Pop-ups aren’t available in this browser. Pip will use sound and vibration, and your screen will stay awake.";return}
+  try{Notification.requestPermission().then(function(p){nt.textContent=p==="granted"?"Pop-ups on! Keep this tab open and Pip will tap your shoulder. 🔔":"Pop-ups are blocked. Allow notifications for this page in your browser settings."})}catch(e){nt.textContent="Couldn’t ask for pop-ups here. Pip will use sound and vibration instead."}
+};
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&wl)lock()});
+draw();setInterval(tick,20000);setTimeout(tick,1500);
+})();
+</script>
+</body>
+</html>
